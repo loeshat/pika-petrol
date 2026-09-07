@@ -44,7 +44,6 @@ export default function VehiclesScreen() {
       <FlashList
         data={vehicleList ?? []}
         keyExtractor={(item) => item.id}
-        estimatedItemSize={88}
         contentContainerStyle={styles.list}
         renderItem={({ item }: { item: Vehicle }) => (
           <VehicleCard vehicle={item} onPress={() => router.push(`/vehicle/${item.id}`)} />

@@ -7,8 +7,6 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Switch, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as DocumentPicker from 'expo-document-picker';
-import * as FileSystem from 'expo-file-system';
 import { Chip } from '@/components/ui/Chip';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -48,41 +46,20 @@ export default function ImportScreen() {
   const { data: vehicleList } = useVehicles();
 
   async function handlePickFile() {
+    const file = await pickFile();
+    if (!file) return;
+
     setIsWorking(true);
     try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: [
-          'application/zip',
-          'text/csv',
-          'text/comma-separated-values',
-          'application/vnd.ms-excel',
-        ],
-        copyToCacheDirectory: true,
-      });
-
-      if (result.canceled || !result.assets?.[0]) {
-        setIsWorking(false);
-        return;
-      }
-
-      const asset = result.assets[0];
-      const uri = asset.uri;
-      const name = asset.name ?? '';
-
-      if (name.endsWith('.zip')) {
+      if (file.name.endsWith('.zip')) {
         // Pika ZIP — import directly
-        const base64 = await FileSystem.readAsStringAsync(uri, {
-          encoding: FileSystem.EncodingType.Base64,
-        });
-        const bytes = base64ToUint8Array(base64);
+        const bytes = new Uint8Array(await file.arrayBuffer());
         const importSummary = await importPikaZip(bytes);
         setSummary(importSummary);
         setStep('done');
       } else {
         // Foreign CSV — go to mapping step
-        const text = await FileSystem.readAsStringAsync(uri, {
-          encoding: FileSystem.EncodingType.UTF8,
-        });
+        const text = await file.text();
         const csvPreview = parseCsvPreview(text);
         const detected = autoDetectMapping(csvPreview.headers);
         setCsvText(text);
@@ -321,13 +298,17 @@ export default function ImportScreen() {
   );
 }
 
-function base64ToUint8Array(base64: string): Uint8Array {
-  const binary = atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i++) {
-    bytes[i] = binary.charCodeAt(i);
-  }
-  return bytes;
+/** Browser file picker. Resolves to null if the user cancels or closes the dialog. */
+function pickFile(): Promise<File | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.zip,.csv,text/csv,application/zip';
+    input.onchange = () => resolve(input.files?.[0] ?? null);
+    // 'cancel' fires in all modern browsers; without it a cancelled pick never settles.
+    input.oncancel = () => resolve(null);
+    input.click();
+  });
 }
 
 const styles = StyleSheet.create({

@@ -1,5 +1,11 @@
 import { View, type ViewStyle } from 'react-native';
-import { MotiView } from 'moti';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+} from 'react-native-reanimated';
+import { useEffect } from 'react';
 import { tokens } from '@/theme/tokens';
 
 interface SkeletonProps {
@@ -15,16 +21,16 @@ export function Skeleton({
   borderRadius = tokens.radius.sm,
   style,
 }: SkeletonProps) {
+  const opacity = useSharedValue(0.4);
+  useEffect(() => {
+    opacity.value = withRepeat(withTiming(0.9, { duration: 800 }), -1, true);
+  }, [opacity]);
+  const animatedStyle = useAnimatedStyle(() => ({ opacity: opacity.value }));
+
   return (
-    <MotiView
-      from={{ opacity: 0.4 }}
-      animate={{ opacity: 0.9 }}
-      transition={{
-        type: 'timing',
-        duration: 800,
-        loop: true,
-      }}
+    <Animated.View
       style={[
+        animatedStyle,
         {
           width,
           height,

@@ -69,7 +69,6 @@ export default function HistoryScreen() {
       <FlashList
         data={listData}
         keyExtractor={(item) => item.key}
-        estimatedItemSize={72}
         contentContainerStyle={styles.list}
         getItemType={(item) => item.type}
         renderItem={({ item }) => {

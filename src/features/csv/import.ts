@@ -9,7 +9,7 @@
 import Papa from 'papaparse';
 import { unzipSync, strFromU8 } from 'fflate';
 import { and, eq } from 'drizzle-orm';
-import { db } from '@/db/client';
+import { db, withTransaction } from '@/db/client';
 import { vehicles, stations, fillUps } from '@/db/schema';
 import { generateId } from '@/lib/uuid';
 import { CreateFillUpSchema } from '@/features/fillups/schema';
@@ -48,7 +48,7 @@ export async function importPikaZip(zipBytes: Uint8Array): Promise<ImportSummary
   let skipped = 0;
   const errors: ImportSummary['errors'] = [];
 
-  await db.transaction(async (tx) => {
+  await withTransaction(async (tx) => {
     // Vehicles — insert, silently skip duplicates (PK conflict)
     for (const row of vehicleRows) {
       if (!row.id) continue;
@@ -211,7 +211,7 @@ export async function importForeignCsv(
   let skipped = 0;
   const errors: ImportSummary['errors'] = [];
 
-  await db.transaction(async (tx) => {
+  await withTransaction(async (tx) => {
     for (let i = 0; i < rows.length; i++) {
       const row = rows[i];
       const rowNum = i + 2; // 1-indexed + header

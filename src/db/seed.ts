@@ -7,7 +7,7 @@
  *
  * Call from the __dev__ route or a dev-menu button.
  */
-import { db } from './client';
+import { db, withTransaction } from './client';
 import { vehicles, stations, fillUps } from './schema';
 import type { NewVehicle, NewStation, NewFillUp } from './schema';
 
@@ -323,7 +323,7 @@ const seedFillUps: NewFillUp[] = [
 ];
 
 export async function seedDatabase(): Promise<void> {
-  await db.transaction(async (tx) => {
+  await withTransaction(async (tx) => {
     // Clear existing seed data (idempotent)
     await tx.delete(fillUps);
     await tx.delete(stations);

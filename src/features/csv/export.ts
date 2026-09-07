@@ -2,10 +2,8 @@
  * CSV export — produces a ZIP file containing fill_ups.csv, vehicles.csv, stations.csv.
  * The ZIP is written to the OS cache directory and shared via the native share sheet.
  *
- * Uses: papaparse (CSV serialisation), fflate (ZIP), expo-file-system, expo-sharing.
+ * Uses: papaparse (CSV serialisation), fflate (ZIP), browser Blob + download link.
  */
-import * as FileSystem from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
 import Papa from 'papaparse';
 import { strToU8, zipSync } from 'fflate';
 import { db } from '@/db/client';
@@ -108,40 +106,23 @@ export async function exportData(): Promise<ExportResult> {
     'manifest.json': strToU8(manifest),
   });
 
-  // 4. Write to cache directory
+  // 4. Hand the bytes to the browser as a downloadable blob URL
   const dateStr = new Date().toISOString().slice(0, 10);
   const filename = `pika-petrol-export-${dateStr}.zip`;
-  const uri = `${FileSystem.cacheDirectory}${filename}`;
-
-  // Convert Uint8Array to base64 for expo-file-system
-  const base64 = uint8ArrayToBase64(zipped);
-  await FileSystem.writeAsStringAsync(uri, base64, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
+  const blob = new Blob([zipped as unknown as BlobPart], { type: 'application/zip' });
+  const uri = URL.createObjectURL(blob);
+  filenames.set(uri, filename);
 
   return { uri };
 }
 
+const filenames = new Map<string, string>();
+
 export async function shareExport(uri: string): Promise<void> {
-  const isAvailable = await Sharing.isAvailableAsync();
-  if (!isAvailable) {
-    throw new Error('Sharing is not available on this device');
-  }
-  await Sharing.shareAsync(uri, {
-    mimeType: 'application/zip',
-    dialogTitle: 'Save or share your Pika Petrol data',
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-function uint8ArrayToBase64(bytes: Uint8Array): string {
-  let binary = '';
-  const len = bytes.byteLength;
-  for (let i = 0; i < len; i++) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
+  const a = document.createElement('a');
+  a.href = uri;
+  a.download = filenames.get(uri) ?? 'pika-petrol-export.zip';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
 }

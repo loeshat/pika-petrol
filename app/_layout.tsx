@@ -10,6 +10,7 @@ import * as Font from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { tokens } from '@/theme/tokens';
 import { useOnboardingStore } from '@/stores/onboardingStore';
+import { useStoresHydrated } from '@/stores/useStoresHydrated';
 import { useDbMigrations } from '@/db/client';
 import { Kalam_400Regular, Kalam_700Bold } from '@expo-google-fonts/kalam';
 import { ComicNeue_400Regular, ComicNeue_700Bold } from '@expo-google-fonts/comic-neue';
@@ -29,10 +30,12 @@ const queryClient = new QueryClient({
 
 function AppShell() {
   const hasCompletedOnboarding = useOnboardingStore((s) => s.hasCompletedOnboarding);
+  const storesHydrated = useStoresHydrated();
   const { success: migrationsSuccess, error: migrationsError } = useDbMigrations();
 
-  // Block everything until migrations finish — tables must exist before any route renders
-  if (!migrationsSuccess && !migrationsError) {
+  // Block everything until migrations finish and persisted state is rehydrated —
+  // tables must exist and the active vehicle must be known before any route renders
+  if (!storesHydrated || (!migrationsSuccess && !migrationsError)) {
     return null; // splash stays visible
   }
 
